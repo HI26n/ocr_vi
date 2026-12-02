@@ -1,0 +1,7 @@
+name: accurate
+description: "hybrid + khử nhiễu tự động + ngưỡng VLM cao hơn; chậm nhất, chính xác nhất"
+extends: hybrid
+queue: ocr_gpu
+preprocess: {denoise: auto, upscale_if_dpi_below: 200}
+vlm: {threshold: 0.92, max_fraction: 0.50}
+limits: {page_timeout_s: 300}

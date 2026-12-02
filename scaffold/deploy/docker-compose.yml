@@ -1,0 +1,84 @@
+# Compose CPU. Thêm -f docker-compose.gpu.yml để bật worker GPU.
+name: vietocr
+x-app-env: &app-env
+  env_file: [.env]
+  environment:
+    REDIS_URL: redis://redis:6379/0
+
+services:
+  postgres:
+    image: postgres:15
+    env_file: [.env]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vietocr}
+      POSTGRES_USER: ${POSTGRES_USER:-vietocr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vietocr}"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    env_file: [.env]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+    volumes: [miniodata:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      retries: 10
+
+  minio-init:
+    image: minio/mc
+    depends_on: {minio: {condition: service_healthy}}
+    env_file: [.env]
+    entrypoint: >
+      /bin/sh -c "mc alias set local http://minio:9000 $${S3_ACCESS_KEY} $${S3_SECRET_KEY} &&
+                  mc mb -p local/$${S3_BUCKET:-vietocr} || true"
+
+  api:
+    build: {context: .., dockerfile: deploy/Dockerfile.api}
+    <<: *app-env
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio-init: {condition: service_completed_successfully}
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 10s
+      retries: 10
+
+  worker-cpu:
+    build: {context: .., dockerfile: deploy/Dockerfile.worker-cpu}
+    <<: *app-env
+    depends_on:
+      api: {condition: service_healthy}
+    command: celery -A app.tasks.celery_app worker -Q ocr_cpu,default -c ${CPU_CONCURRENCY:-4} --loglevel=INFO
+    volumes: [models:/models:ro]
+
+  beat:
+    build: {context: .., dockerfile: deploy/Dockerfile.api}
+    <<: *app-env
+    depends_on: [redis]
+    command: celery -A app.tasks.celery_app beat --loglevel=INFO
+
+  frontend:
+    build: {context: .., dockerfile: deploy/Dockerfile.frontend}
+    depends_on: [api]
+    ports: ["${FRONTEND_PORT:-8080}:80"]
+
+volumes: {pgdata: {}, redisdata: {}, miniodata: {}, models: {}}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GoldPage",
+  "type": "object",
+  "required": ["image", "width", "height", "lines"],
+  "properties": {
+    "image": {"type": "string"},
+    "doc_type": {"type": "string"},
+    "width": {"type": "integer", "minimum": 1},
+    "height": {"type": "integer", "minimum": 1},
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["polygon", "text"],
+        "properties": {
+          "polygon": {
+            "type": "array", "minItems": 4,
+            "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+          },
+          "text": {"type": "string"}
+        }
+      }
+    }
+  }
+}

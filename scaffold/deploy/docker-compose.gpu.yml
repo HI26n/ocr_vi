@@ -1,0 +1,17 @@
+# Dùng: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+services:
+  worker-gpu:
+    build: {context: .., dockerfile: deploy/Dockerfile.worker-gpu}
+    env_file: [.env]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      ENABLE_VLM: "true"
+    depends_on:
+      api: {condition: service_healthy}
+    command: celery -A app.tasks.celery_app worker -Q ocr_gpu -c 1 --loglevel=INFO
+    volumes: [models:/models:ro]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - {driver: nvidia, count: 1, capabilities: [gpu]}

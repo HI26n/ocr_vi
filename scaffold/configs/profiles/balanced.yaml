@@ -1,0 +1,13 @@
+name: balanced
+description: "PaddleOCR (phát hiện) + VietOCR (nhận dạng); cân bằng chính xác/tốc độ"
+queue: ocr_cpu
+preprocess: {render_dpi: 300, max_side: 3500, deskew: true, denoise: false, upscale_if_dpi_below: 150}
+detector: {engine: paddle_dbnet, min_height: 8, merge_iou: 0.5}
+recognizer: {engine: vietocr_vgg_transformer, batch_size: 16, conf_mode: geomean, keep_char_probs: false}
+vlm: null
+postprocess:
+  normalize: true
+  syllable_check: {mode: mark, penalty: 0.85}
+  reading_order: true
+  merge_paragraphs: true
+limits: {page_timeout_s: 120}

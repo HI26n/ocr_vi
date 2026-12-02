@@ -1,0 +1,11 @@
+# Chọn tag CUDA/cuDNN khớp phiên bản paddlepaddle-gpu và torch bạn dùng (kiểm tra bảng tương thích khi dựng).
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends python3.11 python3.11-venv python3-pip \
+    tesseract-ocr tesseract-ocr-vie libgl1 libglib2.0-0 libmagic1 && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY backend/pyproject.toml backend/uv.lock* ./
+RUN python3.11 -m pip install uv && (uv sync --frozen --no-dev --extra worker --extra ocr-gpu --extra vlm || uv sync --no-dev --extra worker --extra ocr-gpu --extra vlm)
+COPY backend/ ./
+ENV PATH="/app/.venv/bin:$PATH" MODEL_DIR=/models
+CMD ["celery", "-A", "app.tasks.celery_app", "worker", "-Q", "ocr_gpu", "-c", "1"]

@@ -1,0 +1,13 @@
+name: fast
+description: "Tesseract (vie) cho cả phát hiện và nhận dạng; nhanh, chạy CPU"
+queue: ocr_cpu
+preprocess: {render_dpi: 300, max_side: 3500, deskew: true, denoise: false, upscale_if_dpi_below: 150, binarize: sauvola}
+detector: {engine: tesseract_layout}
+recognizer: {engine: tesseract_vie, psm: 7}
+vlm: null
+postprocess:
+  normalize: true
+  syllable_check: {mode: mark, penalty: 0.85}
+  reading_order: true
+  merge_paragraphs: true
+limits: {page_timeout_s: 60}

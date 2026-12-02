@@ -1,0 +1,18 @@
+# Khai báo model: nguồn tải, checksum, thiết bị. Điền ở GĐ0 sau khi chọn engine (ADR-0001).
+models:
+  vietocr_vgg_transformer:
+    kind: recognize
+    source: "<url hoặc tên model VietOCR>"
+    sha256: "<điền>"
+    device: auto            # auto | cpu | cuda
+  paddle_dbnet:
+    kind: detect
+    source: "<model detection PaddleOCR>"
+    sha256: "<điền>"
+  vlm_default:
+    kind: vlm
+    source: "<repo model VLM-OCR đã chọn ở GĐ0>"
+    sha256: "<điền hoặc revision cố định>"
+    device: cuda
+    dtype: bfloat16
+    max_new_tokens: 256

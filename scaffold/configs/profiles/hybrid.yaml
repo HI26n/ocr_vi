@@ -1,0 +1,12 @@
+name: hybrid
+description: "balanced + VLM đọc lại dòng confidence thấp / âm tiết nghi ngờ"
+extends: balanced
+queue: ocr_gpu
+vlm:
+  engine: vlm_default            # định nghĩa model trong configs/models.yaml
+  threshold: 0.85
+  max_fraction: 0.30
+  min_diff: 0.02
+  assumed_conf: 0.90
+  max_len_deviation: 0.40
+limits: {page_timeout_s: 180}

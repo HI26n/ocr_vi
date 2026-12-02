@@ -1,0 +1,57 @@
+[project]
+name = "vietocr-studio-backend"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic>=2", "pydantic-settings", "pyyaml", "numpy", "opencv-python-headless", "pillow",
+  "scikit-image", "pymupdf", "rapidfuzz", "jiwer", "scipy", "scikit-learn", "shapely", "structlog",
+]
+
+[project.optional-dependencies]
+api = [
+  "fastapi", "uvicorn[standard]", "sqlalchemy[asyncio]>=2", "asyncpg", "alembic", "celery[redis]", "redis",
+  "python-multipart", "python-jose[cryptography]", "argon2-cffi", "boto3", "filetype", "prometheus-client",
+  "python-docx", "reportlab", "lxml",
+]
+worker = ["celery[redis]", "redis", "sqlalchemy[asyncio]>=2", "psycopg[binary]", "boto3", "prometheus-client"]
+ocr-cpu = ["paddlepaddle", "paddleocr", "vietocr", "torch", "pytesseract"]
+ocr-gpu = ["paddlepaddle-gpu", "paddleocr", "vietocr", "torch", "pytesseract"]
+vlm = ["transformers", "accelerate", "vllm; sys_platform == 'linux'"]
+dev = [
+  "pytest", "pytest-asyncio", "pytest-cov", "hypothesis", "httpx", "testcontainers[postgres,redis,minio]",
+  "ruff", "mypy", "import-linter", "types-PyYAML", "bandit", "pip-audit",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "S", "ASYNC"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.11"
+plugins = ["pydantic.mypy"]
+[[tool.mypy.overrides]]
+module = ["ocr_core.*", "evaluation.*"]
+strict = true
+[[tool.mypy.overrides]]
+module = ["paddleocr.*", "vietocr.*", "fitz.*", "cv2.*", "skimage.*", "jiwer.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+markers = ["gold: cần model thật và bộ vàng (chạy ở gold.yml)"]
+asyncio_mode = "auto"
+
+[tool.importlinter]
+root_packages = ["app", "ocr_core", "evaluation"]
+[[tool.importlinter.contracts]]
+name = "Thư viện lõi không phụ thuộc app"
+type = "forbidden"
+source_modules = ["ocr_core", "evaluation"]
+forbidden_modules = ["app"]
+[[tool.importlinter.contracts]]
+name = "api chỉ gọi services"
+type = "forbidden"
+source_modules = ["app.api"]
+forbidden_modules = ["app.tasks", "app.models"]
